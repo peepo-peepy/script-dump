@@ -35,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Keep the output inside dumps/ and prevent path traversal.
+          # Keep the output inside gets/ and prevent path traversal.
           if [[ ! "$FILENAME" =~ ^[A-Za-z0-9._-]{1,100}$ ]]; then
             echo "Invalid filename. Use only letters, numbers, dots, underscores, and hyphens."
             exit 1
@@ -52,8 +52,8 @@ jobs:
             exit 1
           fi
 
-          mkdir -p dumps
-          OUTPUT="dumps/${FILENAME}.${EXTENSION}"
+          mkdir -p gets
+          OUTPUT="gets/${FILENAME}.${EXTENSION}"
 
           # Follow normal HTTP redirects, fail on HTTP errors, and cap downloads at 100 MiB.
           curl --fail --location --silent --show-error \
@@ -73,7 +73,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- dumps/
+          git add -- gets/
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
