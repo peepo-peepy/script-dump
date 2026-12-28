@@ -8,8 +8,13 @@ on:
         required: true
         type: string
       filename:
-        description: "Output filename (without .txt)"
+        description: "Output filename (without extension)"
         required: true
+        type: string
+      extension:
+        description: "File extension, without the dot (e.g. lua, js, py, txt)"
+        required: true
+        default: "txt"
         type: string
 
 permissions:
@@ -26,6 +31,7 @@ jobs:
         env:
           RAW_URL: ${{ inputs.url }}
           FILENAME: ${{ inputs.filename }}
+          EXTENSION: ${{ inputs.extension }}
         run: |
           set -euo pipefail
 
@@ -41,8 +47,13 @@ jobs:
             exit 1
           fi
 
+          if [[ ! "$EXTENSION" =~ ^[A-Za-z0-9]{1,10}$ ]]; then
+            echo "Invalid extension. Use 1-10 letters or numbers, without a dot."
+            exit 1
+          fi
+
           mkdir -p dumps
-          OUTPUT="dumps/${FILENAME}.txt"
+          OUTPUT="dumps/${FILENAME}.${EXTENSION}"
 
           # Follow normal HTTP redirects, fail on HTTP errors, and cap downloads.
           curl --fail --location --silent --show-error \
@@ -67,5 +78,5 @@ jobs:
             echo "No changes to commit."
             exit 0
           fi
-          git commit -m "Fetch raw script: ${{ inputs.filename }}.txt"
+          git commit -m "Fetch raw file: ${{ inputs.filename }}.${{ inputs.extension }}"
           git push
