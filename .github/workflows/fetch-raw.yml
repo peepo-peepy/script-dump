@@ -1,0 +1,71 @@
+name: Fetch Raw Script
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Direct URL that returns the code"
+        required: true
+        type: string
+      filename:
+        description: "Output filename (without .txt)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate inputs and fetch code
+        env:
+          RAW_URL: ${{ inputs.url }}
+          FILENAME: ${{ inputs.filename }}
+        run: |
+          set -euo pipefail
+
+          # Keep the output inside dumps/ and prevent path traversal.
+          if [[ ! "$FILENAME" =~ ^[A-Za-z0-9._-]{1,100}$ ]]; then
+            echo "Invalid filename. Use only letters, numbers, dots, underscores, and hyphens."
+            exit 1
+          fi
+
+          # Only fetch HTTP(S) URLs.
+          if [[ ! "$RAW_URL" =~ ^https?:// ]]; then
+            echo "URL must start with http:// or https://"
+            exit 1
+          fi
+
+          mkdir -p dumps
+          OUTPUT="dumps/${FILENAME}.txt"
+
+          # Follow normal HTTP redirects, fail on HTTP errors, and cap downloads.
+          curl --fail --location --silent --show-error \
+            --proto '=http,https' --proto-redir '=http,https' \
+            --max-redirs 5 --max-filesize 10485760 \
+            "$RAW_URL" -o "$OUTPUT"
+
+          if [[ ! -s "$OUTPUT" ]]; then
+            echo "The URL returned an empty response."
+            exit 1
+          fi
+
+          echo "Fetched code into $OUTPUT"
+
+      - name: Commit fetched file
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- dumps/
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Fetch raw script: ${{ inputs.filename }}.txt"
+          git push
