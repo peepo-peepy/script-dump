@@ -55,10 +55,10 @@ jobs:
           mkdir -p dumps
           OUTPUT="dumps/${FILENAME}.${EXTENSION}"
 
-          # Follow normal HTTP redirects, fail on HTTP errors, and cap downloads.
+          # Follow normal HTTP redirects, fail on HTTP errors, and cap downloads at 100 MiB.
           curl --fail --location --silent --show-error \
             --proto '=http,https' --proto-redir '=http,https' \
-            --max-redirs 5 --max-filesize 10485760 \
+            --max-redirs 5 --max-filesize 104857600 \
             "$RAW_URL" -o "$OUTPUT"
 
           if [[ ! -s "$OUTPUT" ]]; then
